@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ป่าแมวส้มสะสมดาว</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Prompt', 'sans-serif'] },
+          colors: {
+            cream: '#FFFBF5',
+            peach: '#FFF2E4',
+            apricot: '#FFE2C4',
+            orangeCat: '#F27D24',
+            orangeDeep: '#D96210',
+            cocoa: '#4A2E1B',
+            mocha: '#7A563E',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background: #FFFBF5; color: #4A2E1B; }
+    .card { background: #fff; border: 1px solid #F3DEC8; border-radius: 1rem; box-shadow: 0 8px 24px -12px rgba(122,86,62,0.18); }
+    @keyframes popIn {
+      0% { transform: scale(0.88); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in { animation: popIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+  <header class="sticky top-0 z-30 bg-cream/95 backdrop-blur border-b border-[#F3DEC8]">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-apricot flex items-center justify-center text-xl">🐱</div>
+        <div>
+          <h1 class="text-base font-bold leading-tight">ป่าแมวส้มสะสมดาว</h1>
+          <p class="text-[11px] text-mocha">สมาชิก 1–54 • ซิงก์ Google Sheets</p>
+        </div>
+      </div>
+      <button id="syncBadge" onclick="syncFromServer()" class="px-3 py-1.5 rounded-full text-[11px] font-semibold border border-[#E7CEB5] bg-peach text-cocoa">
+        ⏳ กำลังโหลด...
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-4 space-y-4">
+    <!-- TAB 1: ส่งงาน -->
+    <section id="tab-submit" class="tab-panel space-y-4">
+      <div class="card p-4 space-y-3">
+        <h2 class="font-bold text-base">📤 ส่งงานสะสมดาว</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-medium text-mocha">เลขสมาชิก (1–54)</label>
+            <input id="subMember" type="number" min="1" max="54" placeholder="เช่น 1" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E7CEB5] text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-mocha">วันที่</label>
+            <input id="subDate" type="date" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E7CEB5] text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-mocha">ประเภทงาน</label>
+          <select id="subType" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E7CEB5] text-sm bg-white">
+            <option value="งานทั่วไป">งานทั่วไป (แอดกี้ 50% / แอดอิงค์ 50%)</option>
+            <option value="งานโบนัส">งานโบนัส (แอดกี้ 50% / แอดอิงค์ 50%)</option>
+            <option value="งาน IG">งาน IG (แอดอิงค์ 100%)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-mocha">หมายเหตุ (ถ้ามี)</label>
+          <input id="subNote" type="text" placeholder="ระบุรายละเอียดสั้น ๆ" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E7CEB5] text-sm" />
+        </div>
+        <div>
+          <label class="text-xs font-medium text-mocha">รูปหลักฐาน (สูงสุด 4 รูป)</label>
+          <input id="subPhotos" type="file" accept="image/*" multiple onchange="handlePhotoSelect(event)" class="w-full mt-1 text-xs" />
+          <div id="subPhotoPreview" class="grid grid-cols-4 gap-2 mt-2"></div>
+        </div>
+        <button id="submitJobBtn" onclick="submitJob()" class="w-full py-2.5 rounded-xl bg-orangeCat hover:bg-orangeDeep text-white font-semibold text-sm transition">
+          ส่งงานเลย
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 2: ยอดดาว -->
+    <section id="tab-stars" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-3 gap-2">
+        <div class="card p-3 text-center">
+          <div class="text-[11px] text-mocha">สมาชิกทั้งหมด</div>
+          <div id="statMembers" class="text-xl font-bold text-cocoa">54</div>
+        </div>
+        <div class="card p-3 text-center">
+          <div class="text-[11px] text-mocha">ดาวอนุมัติรวม</div>
+          <div id="statStars" class="text-xl font-bold text-orangeCat">0</div>
+        </div>
+        <div class="card p-3 text-center">
+          <div class="text-[11px] text-mocha">รอตรวจ</div>
+          <div id="statPending" class="text-xl font-bold text-amber-600">0</div>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-sm">⭐ สรุปยอดดาวสมาชิก</h2>
+            <p id="starEditHint" class="text-[11px] text-mocha">ล็อกอินแอดมินเพื่อกดแก้ดาวรายคนได้ค่ะ</p>
+          </div>
+          <input id="searchMember" oninput="renderMembers()" type="number" placeholder="ค้นหาเลขที่..." class="w-28 px-2.5 py-1 rounded-lg border border-[#E7CEB5] text-xs" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-mocha border-b border-[#F3DEC8]">
+              <tr>
+                <th class="py-2">เลขที่</th>
+                <th class="py-2 text-center">ส่ง/รอ</th>
+                <th class="py-2 text-right">อนุมัติ</th>
+                <th class="py-2 text-right">เบิกแล้ว</th>
+                <th class="py-2 text-right">คงเหลือ</th>
+                <th class="py-2 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="membersTable" class="divide-y divide-[#F7ECE0]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: เบิกดาว -->
+    <section id="tab-withdraw" class="tab-panel hidden space-y-4">
+      <div class="card p-4 space-y-3">
+        <h2 class="font-bold text-base">🎁 แจ้งเบิกดาวสิ้นเดือน</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-medium text-mocha">เลขสมาชิก (1–54)</label>
+            <input id="wdMember" type="number" min="1" max="54" placeholder="เช่น 1" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E7CEB5] text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-mocha">จำนวนดาวที่เบิก</label>
+            <input id="wdAmount" type="number" min="1" placeholder="จำนวน" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E7CEB5] text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-mocha">ลิงก์ Facebook</label>
+          <input id="wdFb" type="url" placeholder="https://facebook.com/..." class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E7CEB5] text-sm" />
+        </div>
+        <button onclick="requestWithdraw()" class="w-full py-2.5 rounded-xl bg-orangeCat hover:bg-orangeDeep text-white font-semibold text-sm transition">
+          ส่งคำขอเบิกดาว
+        </button>
+      </div>
+
+      <div class="card p-4 space-y-2">
+        <h3 class="font-bold text-sm">รายการคำขอเบิกดาว</h3>
+        <div id="withdrawList" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: แอดมิน -->
+    <section id="tab-admin" class="tab-panel hidden space-y-4">
+      <div id="adminLoginBox" class="card p-4 space-y-3">
+        <h2 class="font-bold text-base">🔐 เข้าสู่ระบบแอดมิน</h2>
+        <select id="adminRole" class="w-full px-3 py-2 rounded-xl border border-[#E7CEB5] text-sm bg-white">
+          <option value="gie">แอดกี้</option>
+          <option value="ink">แอดอิงค์</option>
+        </select>
+        <input id="adminPin" type="password" placeholder="กรอกรหัส PIN" class="w-full px-3 py-2 rounded-xl border border-[#E7CEB5] text-sm" />
+        <button onclick="loginAdmin()" class="w-full py-2.5 rounded-xl bg-cocoa text-white font-semibold text-sm">เข้าสู่ระบบ</button>
+      </div>
+
+      <div id="adminPanel" class="hidden space-y-4">
+        <div class="card p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm">👑 แผงแอดมิน (<span id="activeAdminName"></span>)</h2>
+            <button onclick="logoutAdmin()" class="text-xs text-red-600 underline">ออกจากระบบ</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center text-xs pt-1">
+            <div class="bg-peach p-2 rounded-xl">
+              <div class="text-mocha">แอดกี้ (50%)</div>
+              <div id="sumGie" class="font-bold text-base">0</div>
+            </div>
+            <div class="bg-peach p-2 rounded-xl">
+              <div class="text-mocha">อิงค์ (ทั่วไป)</div>
+              <div id="sumInkGen" class="font-bold text-base">0</div>
+            </div>
+            <div class="bg-apricot p-2 rounded-xl">
+              <div class="text-mocha">อิงค์ (IG 100%)</div>
+              <div id="sumInkIg" class="font-bold text-base">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-4 space-y-2">
+          <h3 class="font-bold text-sm">🔗 เชื่อมต่อ Google Apps Script</h3>
+          <input id="gasUrlInput" type="url" class="w-full px-3 py-2 rounded-xl border border-[#E7CEB5] text-xs" />
+          <div class="flex gap-2">
+            <button onclick="saveAndSyncGas()" class="flex-1 py-2 rounded-xl bg-orangeCat text-white text-xs font-semibold">บันทึก & ซิงก์</button>
+            <button onclick="openPurgeModal()" class="px-3 py-2 rounded-xl bg-peach border border-[#E7CEB5] text-xs font-semibold">🧹 ล้างรูปภาพ</button>
+          </div>
+        </div>
+
+        <div class="card p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-sm">📝 งานรอตรวจสอบ (<span id="pendingCountBadge">0</span>)</h3>
+            <div class="flex items-center gap-1.5">
+              <input id="adminDateFilter" type="date" onchange="renderAdmin()" class="px-2.5 py-1 rounded-lg border border-[#E7CEB5] text-xs bg-white" />
+              <button type="button" onclick="clearAdminDateFilter()" class="px-2.5 py-1 rounded-lg bg-peach border border-[#E7CEB5] text-[11px] font-semibold">ทุกวัน</button>
+            </div>
+          </div>
+          <div id="pendingJobsList" class="space-y-3 text-xs"></div>
+        </div>
+
+        <div class="card p-4 space-y-2">
+          <h3 class="font-bold text-sm">💸 คำขอเบิกดาวรอดำเนินการ</h3>
+          <div id="pendingWdList" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ป๊อปอัป: ส่งแล้วจ้า (แสดงเฉพาะตอนสมาชิกกดส่งงานเท่านั้น) -->
+  <div id="cuteSuccessModal" onclick="closeCuteSuccess()" class="fixed inset-0 z-50 hidden bg-cocoa/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="pop-in w-full max-w-xs rounded-3xl bg-cream border-2 border-apricot p-6 text-center shadow-2xl space-y-3">
+      <div class="w-16 h-16 mx-auto rounded-full bg-peach flex items-center justify-center text-4xl shadow-inner">🐱</div>
+      <div class="text-xl font-bold text-cocoa">ส่งแล้วจ้า ✨</div>
+      <p id="cuteSuccessSub" class="text-xs text-mocha">รอแอดมินตรวจในงานรอตรวจสอบนะคะ 🧡</p>
+      <button type="button" onclick="closeCuteSuccess()" class="w-full py-2.5 rounded-2xl bg-orangeCat hover:bg-orangeDeep text-white text-sm font-semibold">
+        ปิดเลย
+      </button>
+    </div>
+  </div>
+
+  <!-- ป๊อปอัป: แก้ดาวสมาชิก -->
+  <div id="editStarModal" onclick="closeEditStarModal()" class="fixed inset-0 z-50 hidden bg-cocoa/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="pop-in w-full max-w-sm rounded-3xl bg-cream border-2 border-apricot p-5 shadow-2xl space-y-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-11 h-11 rounded-2xl bg-peach flex items-center justify-center text-2xl">⭐</div>
+        <div>
+          <h3 class="font-bold text-base text-cocoa">แก้ดาวสมาชิก #<span id="editStarMemberNo"></span></h3>
+          <p class="text-[11px] text-mocha">ปรับยอดดาวอนุมัติได้เลยค่ะ</p>
+        </div>
+      </div>
+      <div class="space-y-2 pt-1">
+        <label class="text-xs font-medium text-mocha">ยอดดาวอนุมัติใหม่</label>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="stepEditStar(-1)" class="w-10 h-10 rounded-xl bg-peach border border-[#E7CEB5] font-bold text-lg">−</button>
+          <input id="editStarInput" type="number" min="0" step="0.5" class="flex-1 text-center py-2 rounded-xl border border-[#E7CEB5] bg-white font-bold text-base text-orangeCat" />
+          <button type="button" onclick="stepEditStar(1)" class="w-10 h-10 rounded-xl bg-peach border border-[#E7CEB5] font-bold text-lg">+</button>
+        </div>
+        <div class="flex justify-between text-[11px] text-mocha pt-1">
+          <span>เบิกไปแล้ว: <strong id="editStarWithdrawn">0</strong> ดาว</span>
+          <span>คงเหลือหลังแก้: <strong id="editStarPreviewBalance" class="text-orangeCat">0</strong> ดาว</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        <button type="button" onclick="closeEditStarModal()" class="py-2.5 rounded-xl bg-peach text-cocoa text-xs font-semibold border border-[#E7CEB5]">ยกเลิก</button>
+        <button id="saveStarBtn" type="button" onclick="saveMemberStars()" class="py-2.5 rounded-xl bg-orangeCat hover:bg-orangeDeep text-white text-xs font-semibold">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ป๊อปอัป: ยืนยันล้างรูปภาพ (ไม่ลบดาวที่อนุมัติแล้ว) -->
+  <div id="purgeModal" onclick="closePurgeModal()" class="fixed inset-0 z-50 hidden bg-cocoa/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="pop-in w-full max-w-sm rounded-3xl bg-cream border-2 border-apricot p-5 shadow-2xl space-y-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-11 h-11 rounded-2xl bg-peach flex items-center justify-center text-2xl">🧹</div>
+        <div>
+          <h3 class="font-bold text-base text-cocoa">ล้างรูปภาพหลักฐาน</h3>
+          <p class="text-[11px] text-mocha">เคลียร์พื้นที่ Drive แบบปลอดภัย</p>
+        </div>
+      </div>
+      <div class="rounded-2xl bg-white border border-[#F3DEC8] p-3 text-xs space-y-1.5">
+        <div class="font-semibold text-emerald-700">✅ ไม่ลบดาวของสมาชิกที่อนุมัติแล้ว</div>
+        <div class="text-mocha">• ลบเฉพาะไฟล์รูปและลิงก์รูปของงานที่อนุมัติแล้ว</div>
+        <div class="text-mocha">• เก็บประวัติแถวงานและยอดดาวทั้งหมดไว้ครบเหมือนเดิม</div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="closePurgeModal()" class="py-2.5 rounded-xl bg-peach text-cocoa text-xs font-semibold border border-[#E7CEB5]">เก็บไว้ก่อน</button>
+        <button id="confirmPurgeBtn" type="button" onclick="confirmPurgePhotos()" class="py-2.5 rounded-xl bg-orangeCat hover:bg-orangeDeep text-white text-xs font-semibold">ยืนยันล้างรูป</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal ดูรูปขนาดใหญ่ -->
+  <div id="imgModal" onclick="closeImgModal()" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 gap-3">
+    <button onclick="closeImgModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/20 text-white text-xl flex items-center justify-center">&times;</button>
+    <img id="imgModalSrc" src="" alt="รูปหลักฐาน" class="max-w-full max-h-[78vh] rounded-xl shadow-2xl object-contain" onclick="event.stopPropagation()" />
+    <a id="imgModalExternal" href="#" target="_blank" onclick="event.stopPropagation()" class="hidden px-3 py-1.5 rounded-full bg-white/15 text-white text-xs underline">เปิดลิงก์ต้นฉบับ</a>
+  </div>
+
+  <nav class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-[#F3DEC8] z-30">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 text-center text-[11px]">
+      <button onclick="switchTab('submit')" data-tab="submit" class="nav-btn py-2.5 font-semibold text-orangeCat">📤<br>ส่งงาน</button>
+      <button onclick="switchTab('stars')" data-tab="stars" class="nav-btn py-2.5 text-mocha">⭐<br>ยอดดาว</button>
+      <button onclick="switchTab('withdraw')" data-tab="withdraw" class="nav-btn py-2.5 text-mocha">🎁<br>เบิกดาว</button>
+      <button onclick="switchTab('admin')" data-tab="admin" class="nav-btn py-2.5 text-mocha">🔐<br>แอดมิน</button>
+    </div>
+  </nav>
+
+  <script>
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxFW_LosIewfDyRb19M1J_SrSfUB5arDSinlvlpSMSo6A_6veiXAJ_wWmLPrRC23ENq/exec';
+    const PREVIOUS_GAS_URLS = [
+      'https://script.google.com/macros/s/AKfycbyB5A7432DMh5G3xKF8sjtYAPFVpIZHy6H0ubkf21GPQ_gqhBOUk0hSLEsxrHkC14ODeQ/exec',
+      'https://script.google.com/macros/s/AKfycbxQL4oqYjvCiAlKEVCpRrJJrRCjrNq7o17mVAUeGyjtg5WbxGKdtAq1y1WvPcjl9qFtZA/exec'
+    ];
+    const ADMIN_PINS = { gie: 'gie123', ink: 'ink123' };
+
+    const savedGasUrl = localStorage.getItem('ocs_gas_url');
+    let gasUrl = (!savedGasUrl || PREVIOUS_GAS_URLS.includes(savedGasUrl)) ? DEFAULT_GAS_URL : savedGasUrl;
+    localStorage.setItem('ocs_gas_url', gasUrl);
+
+    let currentAdmin = null;
+    let selectedPhotos = [];
+    let editingMemberNo = null;
+    let editingMemberWithdrawn = 0;
+    let cuteTimer = null;
+
+    const defaultState = {
+      settings: { memberCount: 54 },
+      adminSummary: { gieGeneral: 0, inkGeneral: 0, inkIg: 0 },
+      submissions: [],
+      withdrawals: [],
+      members: []
+    };
+
+    let state = JSON.parse(localStorage.getItem('ocs_state') || 'null') || defaultState;
+
+    function recalcLocal() {
+      const count = Number((state.settings && state.settings.memberCount) || 54);
+      let gen = 0, ig = 0;
+      (state.submissions || []).filter(s => s.status === 'approved').forEach(s => {
+        if (s.jobType === 'งาน IG') ig += Number(s.starsAwarded || 0);
+        else gen += Number(s.starsAwarded || 0);
+      });
+      state.adminSummary = { gieGeneral: gen * 0.5, inkGeneral: gen * 0.5, inkIg: ig };
+      state.members = [];
+      for (let i = 1; i <= count; i++) {
+        const mySubs = (state.submissions || []).filter(s => Number(s.memberNo) === i);
+        const approvedStars = mySubs.filter(s => s.status === 'approved').reduce((a, b) => a + Number(b.starsAwarded || 0), 0);
+        const pendingCount = mySubs.filter(s => s.status === 'pending').length;
+        const myWds = (state.withdrawals || []).filter(w => Number(w.memberNo) === i);
+        const withdrawnSentTotal = myWds.filter(w => w.status === 'sent').reduce((a, b) => a + Number(b.amount || 0), 0);
+        const hasSent = myWds.some(w => w.status === 'sent');
+        state.members.push({
+          memberNo: i, submittedCount: mySubs.length, pendingCount, approvedStars, withdrawnSentTotal,
+          balance: hasSent ? 0 : Math.max(0, approvedStars - withdrawnSentTotal)
+        });
+      }
+      localStorage.setItem('ocs_state', JSON.stringify(state));
+    }
+
+    function setBadge(text, ok) {
+      const el = document.getElementById('syncBadge');
+      el.textContent = text;
+      el.className = ok
+        ? 'px-3 py-1.5 rounded-full text-[11px] font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700'
+        : 'px-3 py-1.5 rounded-full text-[11px] font-semibold border border-[#E7CEB5] bg-peach text-cocoa';
+    }
+
+    function openCuteSuccess(subText) {
+      clearTimeout(cuteTimer);
+      document.getElementById('cuteSuccessSub').textContent = subText || 'รอแอดมินตรวจในงานรอตรวจสอบนะคะ 🧡';
+      document.getElementById('cuteSuccessModal').classList.remove('hidden');
+      cuteTimer = setTimeout(closeCuteSuccess, 2600);
+    }
+
+    function closeCuteSuccess() {
+      clearTimeout(cuteTimer);
+      document.getElementById('cuteSuccessModal').classList.add('hidden');
+    }
+
+    async function syncFromServer() {
+      if (!gasUrl) { setBadge('โหมดในเครื่อง', false); return; }
+      try {
+        setBadge('⏳ กำลังซิงก์...', false);
+        const res = await fetch(gasUrl + '?action=state', { redirect: 'follow' });
+        const json = await res.json();
+        if (json && json.ok && json.data) {
+          state = json.data;
+          localStorage.setItem('ocs_state', JSON.stringify(state));
+          setBadge('✅ พร้อมซิงก์', true);
+          renderAll();
+        } else {
+          setBadge('⚠️ โหมดสำรอง', false);
+        }
+      } catch (e) {
+        setBadge('⚠️ โหมดสำรอง', false);
+      }
+    }
+
+    async function postAction(payload) {
+      if (!gasUrl) {
+        setBadge('โหมดในเครื่อง', false);
+        return { ok: false, networkError: true };
+      }
+      try {
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          redirect: 'follow'
+        });
+        const text = await res.text();
+        let json = null;
+        try { json = JSON.parse(text); } catch (e) {}
+
+        if (json && json.ok) {
+          if (json.data) {
+            state = json.data;
+            localStorage.setItem('ocs_state', JSON.stringify(state));
+            setBadge('✅ พร้อมซิงก์', true);
+            renderAll();
+          }
+          await syncFromServer();
+          return { ok: true, json };
+        }
+        setBadge('⚠️ ซิงก์ไม่ผ่าน', false);
+        return { ok: false, json, errorMsg: (json && json.error) || 'ส่งเข้าชีตไม่สำเร็จ' };
+      } catch (e) {
+        setBadge('⚠️ เชื่อมต่อ POST ไม่ได้', false);
+        return { ok: false, networkError: true, errorMsg: String(e) };
+      }
+    }
+
+    function compressImage(file) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const max = 900;
+            let w = img.width, h = img.height;
+            if (w > max) { h = Math.round(h * max / w); w = max; }
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            resolve({ mimeType: 'image/jpeg', base64: dataUrl.split(',')[1], dataUrl });
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoSelect(event) {
+      const files = Array.from(event.target.files || []);
+      const remain = 4 - selectedPhotos.length;
+      if (remain <= 0) {
+        event.target.value = '';
+        return;
+      }
+      const picked = files.slice(0, remain);
+      const compressed = await Promise.all(picked.map(compressImage));
+      selectedPhotos = selectedPhotos.concat(compressed);
+      event.target.value = '';
+      renderSelectedPhotos();
+    }
+
+    function removeSelectedPhoto(idx) {
+      selectedPhotos.splice(idx, 1);
+      renderSelectedPhotos();
+    }
+
+    function toDisplayImageUrl(item) {
+      if (!item) return '';
+      if (typeof item === 'object') return item.dataUrl || item.url || item.thumbUrl || '';
+      const s = String(item).trim();
+      if (s.startsWith('data:image/') || s.startsWith('blob:')) return s;
+      const m1 = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      const m2 = s.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      const fileId = (m1 && m1[1]) || (m2 && m2[1]);
+      if (fileId) return 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w800';
+      return s;
+    }
+
+    function renderSelectedPhotos() {
+      const box = document.getElementById('subPhotoPreview');
+      if (!box) return;
+      if (!selectedPhotos.length) { box.innerHTML = ''; return; }
+      box.innerHTML = selectedPhotos.map((p, idx) => `
+        <div class="relative aspect-square rounded-xl overflow-hidden border border-[#E7CEB5] bg-peach">
+          <img src="${p.dataUrl}" onclick="openImgModal(this.src, '')" class="w-full h-full object-cover cursor-pointer" alt="พรีวิว ${idx + 1}" />
+          <button type="button" onclick="removeSelectedPhoto(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-xs flex items-center justify-center leading-none">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function renderPhotoThumbs(photoUrls) {
+      const list = Array.isArray(photoUrls) ? photoUrls : [];
+      if (!list.length) return '<div class="text-[11px] text-mocha/70 italic">ไม่มีรูปแนบ (หรือล้างรูปแล้ว)</div>';
+      return `
+        <div class="grid grid-cols-4 gap-1.5 pt-1">
+          ${list.map(raw => {
+            const rawStr = typeof raw === 'string' ? raw : (raw && (raw.url || raw.dataUrl) || '');
+            const src = toDisplayImageUrl(raw);
+            const isUrl = /^https?:\/\//i.test(src) || src.startsWith('data:image/');
+            if (!isUrl) {
+              return `<div class="aspect-square rounded-lg border border-[#E7CEB5] bg-peach p-1 text-[10px] flex items-center justify-center text-center break-all">${rawStr}</div>`;
+            }
+            const extLink = rawStr.startsWith('http') ? rawStr : '';
+            return `
+              <img src="${src}" data-ext="${extLink}" onclick="openImgModal(this.src, this.dataset.ext || '')" alt="หลักฐาน"
+                onerror="this.outerHTML='<div class=\\'aspect-square rounded-lg border border-[#E7CEB5] bg-peach p-1 text-[10px] flex items-center justify-center text-center\\'>เปิดรูปไม่ได้</div>'"
+                class="w-full aspect-square object-cover rounded-lg border border-[#E7CEB5] cursor-pointer hover:opacity-90" />
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openImgModal(src, extLink) {
+      document.getElementById('imgModalSrc').src = src;
+      const extEl = document.getElementById('imgModalExternal');
+      if (extLink) {
+        extEl.href = extLink;
+        extEl.classList.remove('hidden');
+      } else {
+        extEl.classList.add('hidden');
+      }
+      document.getElementById('imgModal').classList.remove('hidden');
+    }
+
+    function closeImgModal() {
+      document.getElementById('imgModal').classList.add('hidden');
+      document.getElementById('imgModalSrc').src = '';
+    }
+
+    async function submitJob() {
+      const memberNo = Number(document.getElementById('subMember').value);
+      if (!memberNo || memberNo < 1 || memberNo > 54) {
+        alert('กรุณากรอกเลขสมาชิก 1–54 ค่ะ');
+        return;
+      }
+      const jobType = document.getElementById('subType').value;
+      const date = document.getElementById('subDate').value || new Date().toISOString().slice(0, 10);
+      const note = document.getElementById('subNote').value;
+      const btn = document.getElementById('submitJobBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ กำลังส่งงาน...';
+
+      const photosPayload = selectedPhotos.map(p => ({ mimeType: p.mimeType, base64: p.base64 }));
+      const localPreviews = selectedPhotos.map(p => p.dataUrl);
+      const res = await postAction({ action: 'submit_job', memberNo, jobType, date, note, photos: photosPayload });
+
+      if (res.networkError) {
+        state.submissions.unshift({
+          id: 'LOC-' + Date.now(),
+          createdAt: new Date().toISOString(),
+          date, memberNo, jobType, note,
+          photoUrls: localPreviews,
+          status: 'pending',
+          starsAwarded: 0
+        });
+        recalcLocal();
+        renderAll();
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'ส่งงานเลย';
+      selectedPhotos = [];
+      renderSelectedPhotos();
+      document.getElementById('subNote').value = '';
+
+      if (res.ok) {
+        openCuteSuccess('ส่งเข้างานรอตรวจสอบแล้วจ้า รอแอดมินอนุมัตินะคะ 🧡');
+        renderAdmin();
+      } else if (res.networkError) {
+        openCuteSuccess('บันทึกสำรองไว้ในเครื่องแล้วจ้า 🐾');
+        renderAdmin();
+      } else {
+        alert(res.errorMsg || 'ส่งงานไม่สำเร็จ กรุณาลองใหม่อีกครั้งค่ะ');
+      }
+    }
+
+    async function requestWithdraw() {
+      const memberNo = Number(document.getElementById('wdMember').value);
+      const amount = Number(document.getElementById('wdAmount').value);
+      const fbLink = document.getElementById('wdFb').value.trim();
+      if (!memberNo || !amount || !fbLink.startsWith('http')) {
+        alert('กรุณากรอกเลขสมาชิก จำนวนดาว และลิงก์ Facebook ให้ครบค่ะ');
+        return;
+      }
+      await postAction({ action: 'request_withdraw', memberNo, amount, fbLink });
+    }
+
+    function loginAdmin() {
+      const role = document.getElementById('adminRole').value;
+      const pin = document.getElementById('adminPin').value;
+      if (ADMIN_PINS[role] !== pin) {
+        alert('รหัส PIN ไม่ถูกต้องค่ะ');
+        return;
+      }
+      currentAdmin = { role, pin };
+      document.getElementById('adminLoginBox').classList.add('hidden');
+      document.getElementById('adminPanel').classList.remove('hidden');
+      document.getElementById('activeAdminName').textContent = role === 'gie' ? 'แอดกี้' : 'แอดอิงค์';
+      document.getElementById('gasUrlInput').value = gasUrl;
+      renderMembers();
+      renderAdmin();
+    }
+
+    function logoutAdmin() {
+      currentAdmin = null;
+      document.getElementById('adminLoginBox').classList.remove('hidden');
+      document.getElementById('adminPanel').classList.add('hidden');
+      renderMembers();
+    }
+
+    function saveAndSyncGas() {
+      gasUrl = document.getElementById('gasUrlInput').value.trim();
+      localStorage.setItem('ocs_gas_url', gasUrl);
+      syncFromServer();
+    }
+
+    function openEditStarModal(memberNo) {
+      if (!currentAdmin) return;
+      const m = (state.members || []).find(x => Number(x.memberNo) === Number(memberNo));
+      if (!m) return;
+      editingMemberNo = Number(memberNo);
+      editingMemberWithdrawn = Number(m.withdrawnSentTotal || 0);
+      document.getElementById('editStarMemberNo').textContent = editingMemberNo;
+      document.getElementById('editStarInput').value = Number(m.approvedStars || 0);
+      document.getElementById('editStarWithdrawn').textContent = editingMemberWithdrawn;
+      updateEditStarPreview();
+      document.getElementById('editStarModal').classList.remove('hidden');
+    }
+
+    function closeEditStarModal() {
+      editingMemberNo = null;
+      document.getElementById('editStarModal').classList.add('hidden');
+    }
+
+    function stepEditStar(delta) {
+      const inp = document.getElementById('editStarInput');
+      inp.value = Math.max(0, (Number(inp.value) || 0) + delta);
+      updateEditStarPreview();
+    }
+
+    function updateEditStarPreview() {
+      const val = Math.max(0, Number(document.getElementById('editStarInput').value) || 0);
+      document.getElementById('editStarPreviewBalance').textContent = Math.max(0, val - editingMemberWithdrawn);
+    }
+
+    document.getElementById('editStarInput').addEventListener('input', updateEditStarPreview);
+
+    async function saveMemberStars() {
+      if (!currentAdmin || editingMemberNo === null) return;
+      const targetStars = Math.max(0, Number(document.getElementById('editStarInput').value) || 0);
+      const btn = document.getElementById('saveStarBtn');
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+
+      const myApproved = state.submissions.filter(s => Number(s.memberNo) === editingMemberNo && s.status === 'approved');
+      const currentSum = myApproved.reduce((a, b) => a + Number(b.starsAwarded || 0), 0);
+
+      let synced = false;
+      if (myApproved.length > 0) {
+        const latest = myApproved[0];
+        const diff = targetStars - currentSum;
+        const newJobStars = Math.max(0, Number(latest.starsAwarded || 0) + diff);
+        const res = await postAction({
+          action: 'edit_job_stars',
+          id: latest.id,
+          starsAwarded: newJobStars,
+          adminRole: currentAdmin.role,
+          adminPin: currentAdmin.pin
+        });
+        synced = res.ok;
+      }
+
+      if (!synced) {
+        const diff = targetStars - currentSum;
+        if (diff !== 0) {
+          state.submissions.unshift({
+            id: 'ADJ-' + Date.now(),
+            createdAt: new Date().toISOString(),
+            date: new Date().toISOString().slice(0, 10),
+            memberNo: editingMemberNo,
+            jobType: 'งานทั่วไป',
+            note: 'แอดมินปรับยอดดาว',
+            photoUrls: [],
+            status: 'approved',
+            starsAwarded: diff
+          });
+          recalcLocal();
+          renderAll();
+        }
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'บันทึก';
+      closeEditStarModal();
+    }
+
+    function openPurgeModal() {
+      if (!currentAdmin) return;
+      document.getElementById('purgeModal').classList.remove('hidden');
+    }
+
+    function closePurgeModal() {
+      document.getElementById('purgeModal').classList.add('hidden');
+    }
+
+    async function confirmPurgePhotos() {
+      if (!currentAdmin) return;
+      const btn = document.getElementById('confirmPurgeBtn');
+      btn.disabled = true;
+      btn.textContent = 'กำลังล้าง...';
+      const res = await postAction({
+        action: 'purge_approved_photos',
+        adminRole: currentAdmin.role,
+        adminPin: currentAdmin.pin
+      });
+
+      if (res.networkError) {
+        state.submissions.forEach(s => {
+          if (s.status === 'approved') {
+            s.photoUrls = [];
+            s.photosPurged = true;
+          }
+        });
+        recalcLocal();
+        renderAll();
+      }
+      btn.disabled = false;
+      btn.textContent = 'ยืนยันล้างรูป';
+      closePurgeModal();
+    }
+
+    function clearAdminDateFilter() {
+      const el = document.getElementById('adminDateFilter');
+      if (el) el.value = '';
+      renderAdmin();
+    }
+
+    function normalizeDateKey(val) {
+      if (!val) return '';
+      return String(val).slice(0, 10);
+    }
+
+    async function reviewJob(id, decision) {
+      const starsInput = document.getElementById('star-' + id);
+      const starsAwarded = starsInput ? Number(starsInput.value) : 1;
+      const res = await postAction({
+        action: 'review_job',
+        id,
+        decision,
+        starsAwarded,
+        adminRole: currentAdmin.role,
+        adminPin: currentAdmin.pin
+      });
+      if (res.networkError) {
+        const sub = state.submissions.find(s => s.id === id);
+        if (sub) {
+          sub.status = decision === 'approve' ? 'approved' : 'rejected';
+          sub.starsAwarded = decision === 'approve' ? starsAwarded : 0;
+          recalcLocal();
+          renderAll();
+        }
+      }
+    }
+
+    async function markWdSent(id) {
+      await postAction({ action: 'mark_withdraw_sent', id, adminRole: currentAdmin.role, adminPin: currentAdmin.pin });
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('text-orangeCat', btn.dataset.tab === name);
+        btn.classList.toggle('font-semibold', btn.dataset.tab === name);
+        btn.classList.toggle('text-mocha', btn.dataset.tab !== name);
+      });
+      if (name === 'stars') renderMembers();
+      if (name === 'admin') renderAdmin();
+    }
+
+    function renderMembers() {
+      const q = document.getElementById('searchMember').value.trim();
+      const rows = (state.members || []).filter(m => !q || String(m.memberNo) === q);
+      const hint = document.getElementById('starEditHint');
+      if (hint) {
+        hint.textContent = currentAdmin
+          ? 'โหมดแอดมินเปิดอยู่: กดปุ่มแก้ดาวเพื่อปรับยอดได้ทันทีค่ะ'
+          : 'ล็อกอินแอดมินเพื่อกดแก้ดาวรายคนได้ค่ะ';
+      }
+      document.getElementById('membersTable').innerHTML = rows.map(m => `
+        <tr>
+          <td class="py-2 font-semibold">#${m.memberNo}</td>
+          <td class="py-2 text-center">${m.submittedCount}/${m.pendingCount}</td>
+          <td class="py-2 text-right">${m.approvedStars}</td>
+          <td class="py-2 text-right text-mocha">${m.withdrawnSentTotal}</td>
+          <td class="py-2 text-right font-bold text-orangeCat">${m.balance}</td>
+          <td class="py-2 text-right">
+            ${currentAdmin
+              ? `<button type="button" onclick="openEditStarModal(${m.memberNo})" class="px-2 py-1 rounded-lg bg-peach hover:bg-apricot border border-[#E7CEB5] text-[11px] font-semibold">✏️ แก้ดาว</button>`
+              : `<span class="text-[10px] text-mocha/60">—</span>`}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAdmin() {
+      if (!currentAdmin) return;
+      const sum = state.adminSummary || { gieGeneral: 0, inkGeneral: 0, inkIg: 0 };
+      document.getElementById('sumGie').textContent = sum.gieGeneral;
+      document.getElementById('sumInkGen').textContent = sum.inkGeneral;
+      document.getElementById('sumInkIg').textContent = sum.inkIg;
+
+      const dateFilter = (document.getElementById('adminDateFilter') && document.getElementById('adminDateFilter').value) || '';
+      const allPending = (state.submissions || []).filter(s => s.status === 'pending');
+      const pendSubs = dateFilter
+        ? allPending.filter(s => normalizeDateKey(s.date) === dateFilter || normalizeDateKey(s.createdAt) === dateFilter)
+        : allPending;
+
+      const badge = document.getElementById('pendingCountBadge');
+      if (badge) badge.textContent = dateFilter ? `${pendSubs.length}/${allPending.length}` : String(allPending.length);
+
+      document.getElementById('pendingJobsList').innerHTML = pendSubs.length ? pendSubs.map(s => `
+        <div class="p-3 rounded-xl bg-cream border border-[#F3DEC8] space-y-2">
+          <div class="flex justify-between font-semibold">
+            <span>#${s.memberNo} • ${s.jobType}</span>
+            <span class="text-mocha">${normalizeDateKey(s.date || s.createdAt)}</span>
+          </div>
+          ${s.note ? `<div class="text-mocha">${s.note}</div>` : ''}
+          ${renderPhotoThumbs(s.photoUrls)}
+          <div class="flex items-center gap-2 pt-1">
+            <input id="star-${s.id}" type="number" value="1" min="0" class="w-16 px-2 py-1 rounded border border-[#E7CEB5]" />
+            <button onclick="reviewJob('${s.id}','approve')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold">อนุมัติ</button>
+            <button onclick="reviewJob('${s.id}','reject')" class="px-3 py-1 rounded-lg bg-red-500 text-white font-semibold">ไม่อนุมัติ</button>
+          </div>
+        </div>
+      `).join('') : `<div class="text-mocha">${dateFilter ? `ไม่มีงานรอตรวจในวันที่ ${dateFilter}` : 'ไม่มีงานรอตรวจ'}</div>`;
+
+      const pendWds = (state.withdrawals || []).filter(w => w.status === 'pending');
+      document.getElementById('pendingWdList').innerHTML = pendWds.length ? pendWds.map(w => `
+        <div class="p-2.5 rounded-xl bg-cream border border-[#F3DEC8] flex items-center justify-between gap-2">
+          <div>
+            <div class="font-semibold">#${w.memberNo} ขอเบิก ${w.amount} ดาว</div>
+            <a href="${w.fbLink}" target="_blank" class="text-blue-600 underline">เปิดลิงก์ Facebook</a>
+          </div>
+          <button onclick="markWdSent('${w.id}')" class="px-3 py-1.5 rounded-lg bg-orangeCat text-white font-semibold">ส่งแล้ว</button>
+        </div>
+      `).join('') : '<div class="text-mocha">ไม่มีคำขอเบิกดาว</div>';
+    }
+
+    function renderAll() {
+      const totalStars = (state.submissions || []).filter(s => s.status === 'approved').reduce((a, b) => a + Number(b.starsAwarded || 0), 0);
+      const totalPending = (state.submissions || []).filter(s => s.status === 'pending').length;
+      document.getElementById('statStars').textContent = totalStars;
+      document.getElementById('statPending').textContent = totalPending;
+      renderMembers();
+
+      const wdHtml = (state.withdrawals || []).map(w => `
+        <div class="p-2.5 rounded-xl bg-cream border border-[#F3DEC8] flex justify-between items-center">
+          <span>#${w.memberNo} • ${w.amount} ดาว</span>
+          <span class="px-2 py-0.5 rounded-full ${w.status === 'sent' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${w.status === 'sent' ? 'ส่งแล้ว' : 'รอดำเนินการ'}</span>
+        </div>
+      `).join('');
+      document.getElementById('withdrawList').innerHTML = wdHtml || '<div class="text-mocha">ยังไม่มีรายการเบิก</div>';
+      renderAdmin();
+    }
+
+    document.getElementById('subDate').value = new Date().toISOString().slice(0, 10);
+    recalcLocal();
+    renderAll();
+    syncFromServer();
+  </script>
+</body>
+</html>
